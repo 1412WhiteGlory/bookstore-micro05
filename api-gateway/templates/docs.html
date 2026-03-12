@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📖 Tài liệu hệ thống - Bookstore Microservices</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #1a237e;
+      --accent:  #3949ab;
+    }
+    body { background: #f0f2f5; font-family: 'Segoe UI', Tahoma, sans-serif; }
+
+    /* ── Navbar ── */
+    .navbar-custom { background: linear-gradient(135deg, var(--primary), var(--accent));
+      padding: 12px 24px; display:flex; align-items:center; justify-content:space-between; }
+    .navbar-brand-text { font-size:1.3rem; font-weight:700; color:#fff; text-decoration:none; }
+
+    /* ── Hero ── */
+    .hero { background: linear-gradient(135deg, var(--primary), var(--accent));
+      color:#fff; padding:56px 0 72px; text-align:center; }
+    .hero h1 { font-size:2.2rem; font-weight:800; }
+    .hero p  { opacity:.8; font-size:1.05rem; }
+
+    /* ── Sidebar ── */
+    .sidebar { position:sticky; top:20px; }
+    .sidebar .nav-link { color:#555; padding:5px 12px; border-radius:6px; font-size:.9rem; }
+    .sidebar .nav-link:hover, .sidebar .nav-link.active { background:#e8eaf6; color:var(--primary); font-weight:600; }
+    .sidebar-section { font-size:.72rem; font-weight:700; text-transform:uppercase;
+      color:#9e9e9e; letter-spacing:.08em; padding:10px 12px 2px; }
+
+    /* ── Section cards ── */
+    .doc-section { background:#fff; border-radius:14px; padding:28px 32px; margin-bottom:24px;
+      border-left:5px solid var(--primary); }
+    .doc-section h2 { font-size:1.35rem; font-weight:800; color:var(--primary); margin-bottom:16px; }
+    .doc-section h3 { font-size:1.05rem; font-weight:700; color:#333; margin:20px 0 8px; }
+    .doc-section h4 { font-size:.95rem; font-weight:700; color:#555; margin:14px 0 6px; }
+
+    /* Colors per service */
+    .sec-gateway  { border-color: #1a237e; }
+    .sec-book     { border-color: #2e7d32; }
+    .sec-cart     { border-color: #e65100; }
+    .sec-order    { border-color: #6a1b9a; }
+    .sec-pay      { border-color: #0277bd; }
+    .sec-ship     { border-color: #f57f17; }
+    .sec-customer { border-color: #00695c; }
+    .sec-flow     { border-color: #c62828; }
+
+    /* ── Code blocks ── */
+    pre { background:#1e1e2e; color:#cdd6f4; border-radius:10px; padding:16px 20px;
+      font-size:.82rem; line-height:1.6; overflow-x:auto; margin:0; }
+    code.lang-python { color:#cdd6f4; }
+    .code-wrap { position:relative; margin-bottom:20px; }
+
+    /* ── Annotation table ── */
+    .anno-table { width:100%; border-collapse:collapse; font-size:.86rem; margin-top:10px; }
+    .anno-table thead th { background:#e8eaf6; color:var(--primary); padding:8px 12px;
+      text-align:left; border-bottom:2px solid #c5cae9; }
+    .anno-table tbody td { padding:8px 12px; border-bottom:1px solid #f0f0f0;
+      vertical-align:top; }
+    .anno-table tbody tr:hover { background:#f8f9ff; }
+    .line-no { font-family:monospace; background:#e8eaf6; color:var(--primary);
+      border-radius:4px; padding:1px 6px; font-size:.8rem; white-space:nowrap; }
+
+    /* ── Architecture diagram ── */
+    .arch-box { background:#fff; border:2px solid #e0e0e0; border-radius:10px;
+      padding:12px 18px; margin:6px; display:inline-block; min-width:150px; text-align:center; }
+    .arch-box.gateway  { border-color:var(--primary);  background:#e8eaf6; }
+    .arch-box.service  { border-color:#43a047; background:#e8f5e9; }
+    .arch-box.db       { border-color:#fb8c00; background:#fff3e0; }
+    .arch-arrow { text-align:center; color:#9e9e9e; font-size:1.4rem; line-height:1; }
+
+    /* ── Flow steps ── */
+    .flow-step { display:flex; align-items:flex-start; gap:14px; margin-bottom:14px; }
+    .step-num  { background:var(--primary); color:#fff; border-radius:50%;
+      width:28px; height:28px; display:flex; align-items:center; justify-content:center;
+      font-weight:700; font-size:.85rem; flex-shrink:0; margin-top:2px; }
+    .step-body { background:#f8f9ff; border-radius:8px; padding:10px 14px; flex:1;
+      border-left:3px solid var(--accent); }
+
+    /* ── Badge pill ── */
+    .port-badge { background:#1a237e; color:#fff; border-radius:20px; font-size:.75rem;
+      padding:2px 10px; font-weight:600; }
+    .method-badge { font-size:.72rem; padding:2px 8px; border-radius:4px; font-weight:700; }
+    .get  { background:#e8f5e9; color:#2e7d32; }
+    .post { background:#fff3e0; color:#e65100; }
+    .put  { background:#e3f2fd; color:#1565c0; }
+    .del  { background:#ffebee; color:#c62828; }
+
+    .main-container { margin-top:-40px; }
+  </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar-custom">
+  <a href="/" class="navbar-brand-text"><i class="bi bi-book-half me-2"></i>BookStore</a>
+  <div class="d-flex gap-2">
+    <a href="/books/" class="btn btn-sm btn-outline-light rounded-pill">📚 Xem sách</a>
+    <a href="/docs/" class="btn btn-sm btn-light rounded-pill text-primary fw-bold">📖 Tài liệu</a>
+  </div>
+</nav>
+
+<!-- Hero -->
+<div class="hero">
+  <h1>📖 Tài liệu kỹ thuật hệ thống</h1>
+  <p>Giải thích chi tiết kiến trúc Microservices của dự án Bookstore — từng dòng code</p>
+</div>
+
+<div class="container main-container pb-5">
+  <div class="row g-4">
+
+    <!-- ═══════════════════ SIDEBAR ═══════════════════ -->
+    <div class="col-lg-3 d-none d-lg-block">
+      <nav class="sidebar shadow-sm bg-white rounded-3 p-3">
+        <div class="sidebar-section">Tổng quan</div>
+        <a class="nav-link" href="#architecture">Kiến trúc hệ thống</a>
+        <a class="nav-link" href="#docker">Docker Compose</a>
+        <div class="sidebar-section">Services</div>
+        <a class="nav-link" href="#api-gateway">API Gateway :8000</a>
+        <a class="nav-link" href="#book-service">Book Service :8002</a>
+        <a class="nav-link" href="#cart-service">Cart Service :8003</a>
+        <a class="nav-link" href="#customer-service">Customer Service :8001</a>
+        <a class="nav-link" href="#order-service">Order Service :8009</a>
+        <a class="nav-link" href="#pay-service">Pay Service :8005</a>
+        <a class="nav-link" href="#ship-service">Ship Service :8006</a>
+        <div class="sidebar-section">Luồng hoạt động</div>
+        <a class="nav-link" href="#flow-browse">Xem sách</a>
+        <a class="nav-link" href="#flow-cart">Thêm giỏ hàng</a>
+        <a class="nav-link" href="#flow-checkout">Thanh toán</a>
+      </nav>
+    </div>
+
+    <!-- ═══════════════════ MAIN CONTENT ═══════════════════ -->
+    <div class="col-lg-9">
+
+      <!-- ── Architecture ── -->
+      <div class="doc-section shadow-sm" id="architecture">
+        <h2><i class="bi bi-diagram-3 me-2"></i>Kiến trúc hệ thống</h2>
+        <p>Dự án áp dụng mô hình <strong>Microservices</strong>: mỗi chức năng là một ứng dụng
+          Django độc lập, giao tiếp với nhau qua HTTP nội bộ (Docker network). Client chỉ thấy
+          duy nhất <strong>API Gateway</strong> ở cổng 8000.</p>
+
+        <div class="text-center my-4" style="overflow-x:auto;">
+          <div class="d-inline-block">
+            <div class="arch-box gateway fw-bold">🌐 Client (Trình duyệt)</div>
+            <div class="arch-arrow">⬇ HTTP :8000</div>
+            <div class="arch-box gateway fw-bold">🔀 API Gateway</div>
+            <div class="arch-arrow">⬇ Gọi nội bộ Docker network</div>
+            <div class="d-flex flex-wrap justify-content-center">
+              <div class="arch-box service">📚 Book :8002</div>
+              <div class="arch-box service">🛒 Cart :8003</div>
+              <div class="arch-box service">👤 Customer :8001</div>
+              <div class="arch-box service">📦 Order :8009</div>
+              <div class="arch-box service">💳 Pay :8005</div>
+              <div class="arch-box service">🚚 Ship :8006</div>
+            </div>
+            <div class="arch-arrow">⬇ ORM</div>
+            <div class="d-flex flex-wrap justify-content-center">
+              <div class="arch-box db">🗄 SQLite (mỗi service 1 DB độc lập)</div>
+            </div>
+          </div>
+        </div>
+
+        <h3>Các nguyên tắc thiết kế</h3>
+        <ul>
+          <li><strong>Loose coupling:</strong> Mỗi service chỉ biết URL của service khác, không dùng chung DB.</li>
+          <li><strong>Single Responsibility:</strong> Book Service chỉ quản lý sách, Cart Service chỉ quản lý giỏ hàng…</li>
+          <li><strong>API Gateway pattern:</strong> Client không biết địa chỉ của từng service. Gateway làm điểm trung gian duy nhất.</li>
+          <li><strong>Service Discovery đơn giản:</strong> Dùng Docker service name (hostname) làm DNS nội bộ.</li>
+        </ul>
+      </div>
+
+      <!-- ── Docker Compose ── -->
+      <div class="doc-section shadow-sm" id="docker">
+        <h2><i class="bi bi-boxes me-2"></i>Docker Compose</h2>
+        <p>File <code>docker-compose.yml</code> định nghĩa tất cả container và cấu hình mạng.</p>
+        <div class="code-wrap">
+<pre>services:
+  book-service:
+    build: ./book-service   # (1) Build image từ Dockerfile trong thư mục ./book-service
+    ports:
+      - "8002:8000"         # (2) Map cổng 8002 máy host → cổng 8000 trong container
+    networks:
+      - bookstore-network   # (3) Tham gia mạng nội bộ bookstore-network
+
+  cart-service:
+    build: ./cart-service
+    ports:
+      - "8003:8000"
+    depends_on:
+      - book-service        # (4) Docker đảm bảo book-service khởi động trước
+    networks:
+      - bookstore-network
+
+  api-gateway:
+    build: ./api-gateway
+    ports:
+      - "8000:8000"
+    depends_on:             # (5) Gateway phụ thuộc nhiều service
+      - book-service
+      - cart-service
+      - customer-service
+      - staff-service
+      - order-service
+    networks:
+      - bookstore-network
+
+networks:
+  bookstore-network:
+    driver: bridge          # (6) Mạng bridge — các container liên lạc qua hostname</pre>
+        </div>
+        <table class="anno-table">
+          <thead><tr><th>Dòng</th><th>Giải thích</th></tr></thead>
+          <tbody>
+            <tr><td><span class="line-no">(1)</span></td><td><code>build: ./book-service</code> — Docker đọc <code>Dockerfile</code> trong thư mục đó để tạo image.</td></tr>
+            <tr><td><span class="line-no">(2)</span></td><td><code>"8002:8000"</code> — Cổng bên trái là cổng trên máy host (truy cập từ ngoài), bên phải là cổng trong container (gunicorn/django lắng nghe).</td></tr>
+            <tr><td><span class="line-no">(3)</span></td><td>Mạng <code>bookstore-network</code> cho phép các container gọi nhau bằng hostname, ví dụ <code>http://book-service:8000</code>.</td></tr>
+            <tr><td><span class="line-no">(4)</span></td><td><code>depends_on</code> đảm bảo thứ tự khởi động, nhưng không đảm bảo service đã <em>sẵn sàng</em> (healthy). Nên dùng retry trong code.</td></tr>
+            <tr><td><span class="line-no">(5)</span></td><td>API Gateway phụ thuộc nhiều service vì nó tập hợp dữ liệu từ tất cả.</td></tr>
+            <tr><td><span class="line-no">(6)</span></td><td><code>driver: bridge</code> — mạng ảo nội bộ, container ngoài mạng này không truy cập được.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ════════════════════════════════════════════════
+           API GATEWAY
+      ════════════════════════════════════════════════ -->
+      <div class="doc-section sec-gateway shadow-sm" id="api-gateway">
+        <h2><i class="bi bi-shuffle me-2"></i>API Gateway <span class="port-badge ms-2">:8000</span></h2>
+        <p>Đây là điểm vào duy nhất của hệ thống. Nó <strong>không lưu dữ liệu nghiệp vụ</strong>,
+          chỉ điều phối request, gọi các service và ghép kết quả trả về template HTML.</p>
+
+        <h3>api_gateway/urls.py — Định nghĩa route</h3>
+        <div class="code-wrap">
+<pre>from django.contrib import admin
+from django.urls import path
+from django.http import HttpResponse
+# (1) Import toàn bộ view function từ views.py
+from .views import (book_list, view_cart, api_add_to_cart, api_cart_item,
+                    api_clear_cart, api_checkout, checkout_success, system_docs)
+
+def home(request):              # (2) View nội tuyến cho trang chủ
+    return HttpResponse("...")  # ...trả về HTML tĩnh
+
+urlpatterns = [
+    path('admin/', admin.site.urls),            # (3) Trang quản trị Django
+    path('', home, name='home'),                # (4) Trang chủ /
+    path('books/', book_list),                  # (5) Hiển thị danh sách sách
+    path('cart/&lt;int:customer_id&gt;/', view_cart), # (6) Xem giỏ hàng theo customer
+    path('api/cart/add/', api_add_to_cart),     # (7) Thêm sản phẩm vào giỏ (AJAX)
+    path('api/cart/items/&lt;int:pk&gt;/', api_cart_item), # (8) Cập nhật/xóa item
+    path('api/cart/&lt;int:customer_id&gt;/clear/', api_clear_cart), # (9) Xóa giỏ
+    path('api/checkout/', api_checkout),        # (10) Đặt hàng
+    path('order/success/&lt;int:order_id&gt;/', checkout_success), # (11) Trang xác nhận
+    path('docs/', system_docs),                 # (12) Trang tài liệu này
+]</pre>
+        </div>
+        <table class="anno-table">
+          <thead><tr><th>Dòng</th><th>Giải thích</th></tr></thead>
+          <tbody>
+            <tr><td><span class="line-no">(2)</span></td><td>Hàm <code>home</code> được định nghĩa trực tiếp trong <code>urls.py</code> (không cần file views riêng) vì nó chỉ trả về HTML tĩnh đơn giản.</td></tr>
+            <tr><td><span class="line-no">(5)</span></td><td><code>path('books/', ...)</code> — <code>&lt;int:customer_id&gt;</code> là URL parameter, Django tự ép kiểu sang int và truyền vào hàm view.</td></tr>
+            <tr><td><span class="line-no">(7–9)</span></td><td>Các endpoint <code>/api/</code> là JSON API, được gọi bằng JavaScript <code>fetch()</code> trong trình duyệt (AJAX). Không render HTML.</td></tr>
+            <tr><td><span class="line-no">(10)</span></td><td><code>/api/checkout/</code> — nhận POST với thông tin giao hàng và thanh toán, proxy toàn bộ sang Order Service.</td></tr>
+          </tbody>
+        </table>
+
+        <h3>api_gateway/views.py — Logic điều phối</h3>
+        <div class="code-wrap">
+<pre># ── Hằng số URL nội bộ Docker ──────────────────────────────────
+BOOK_SERVICE_URL  = "http://book-service:8000"   # (1) hostname = tên service trong docker-compose
+CART_SERVICE_URL  = "http://cart-service:8000"   # (2)
+ORDER_SERVICE_URL = "http://order-service:8000"  # (3)
+PAY_SERVICE_URL   = "http://pay-service:8000"    # (4)
+SHIP_SERVICE_URL  = "http://ship-service:8000"   # (5)
+
+# ── View: Danh sách sách ────────────────────────────────────────
+def book_list(request):
+    try:
+        r = requests.get(f"{BOOK_SERVICE_URL}/books/", timeout=5)  # (6) Gọi Book Service
+        books = r.json()           # (7) Chuyển JSON response → Python list
+    except Exception:
+        books = []                 # (8) Nếu service lỗi → trả list rỗng, không crash
+    return render(request, "books.html", {"books": books})  # (9) Render template
+
+# ── View: Giỏ hàng đã làm giàu dữ liệu ────────────────────────
+def view_cart(request, customer_id):
+    try:
+        r = requests.get(f"{CART_SERVICE_URL}/carts/{customer_id}/", timeout=5)
+        items = r.json() if r.status_code == 200 else []  # (10) Kiểm tra status
+    except Exception:
+        items = []
+
+    try:
+        books_r  = requests.get(f"{BOOK_SERVICE_URL}/books/", timeout=5)
+        books_map = {b['id']: b for b in books_r.json()}  # (11) Dict {id: book}
+    except Exception:
+        books_map = {}
+
+    enriched_items = []
+    for item in items:
+        book_info = books_map.get(item['book_id'], {})    # (12) Tra cứu thông tin sách
+        subtotal  = float(book_info.get('price', 0)) * item['quantity']
+        enriched_items.append({                           # (13) Ghép dữ liệu
+            'id': item['id'],  'book_id': item['book_id'],
+            'title': book_info.get('title', f'Book #{item["book_id"]}'),
+            'author': book_info.get('author', 'Unknown'),
+            'price': book_info.get('price', 0),
+            'quantity': item['quantity'],  'subtotal': subtotal,
+        })
+
+    total = sum(i['subtotal'] for i in enriched_items)    # (14) Tổng tiền
+    return render(request, "cart.html", {
+        "items": enriched_items, "customer_id": customer_id, "total": total,
+    })
+
+# ── AJAX API: Thêm sản phẩm vào giỏ ───────────────────────────
+@csrf_exempt                                              # (15) Cần tắt CSRF cho AJAX JSON
+def api_add_to_cart(request):
+    if request.method != 'POST':
+        return JsonResponse({"error": "Method not allowed"}, status=405)
+    try:
+        data = json.loads(request.body)                   # (16) Đọc JSON body
+        r = requests.post(f"{CART_SERVICE_URL}/cart-items/", json=data, timeout=5)
+        return JsonResponse(r.json(), status=r.status_code)  # (17) Pass-through response
+    except Exception as e:
+        return JsonResponse({"error": str(e)}, status=500)
+
+# ── AJAX API: Đặt hàng (Checkout) ──────────────────────────────
+@csrf_exempt
+def api_checkout(request):
+    if request.method != 'POST':
+        return JsonResponse({"error": "Method not allowed"}, status=405)
+    try:
+        data = json.loads(request.body)
+        r = requests.post(f"{ORDER_SERVICE_URL}/orders/", json=data, timeout=15) # (18) timeout dài hơn
+        return JsonResponse(r.json(), status=r.status_code)
+    except Exception as e:
+        return JsonResponse({"error": str(e)}, status=500)
+
+# ── View: Trang xác nhận đơn hàng ──────────────────────────────
+def checkout_success(request, order_id):
+    # (19) Gọi song song 3 service để lấy chi tiết
+    order    = requests.get(f"{ORDER_SERVICE_URL}/orders/{order_id}/").json()
+    payments = requests.get(f"{PAY_SERVICE_URL}/payments/order/{order_id}/").json()
+    shipments= requests.get(f"{SHIP_SERVICE_URL}/shipments/order/{order_id}/").json()
+    # (20) Lấy phần tử đầu tiên (mỗi order có 1 payment, 1 shipment)
+    payment  = payments[0]  if payments  else {}
+    shipment = shipments[0] if shipments else {}
+    # ...enrich items với tên sách rồi render template</pre>
+        </div>
+        <table class="anno-table">
+          <thead><tr><th>Dòng</th><th>Giải thích chi tiết</th></tr></thead>
+          <tbody>
+            <tr><td><span class="line-no">(1–5)</span></td><td>Hostname <code>book-service</code>, <code>cart-service</code>… là tên service trong <code>docker-compose.yml</code>. Docker DNS tự resolve thành IP của container.</td></tr>
+            <tr><td><span class="line-no">(6)</span></td><td><code>requests.get(..., timeout=5)</code> — thư viện <code>requests</code> gửi HTTP GET. <code>timeout=5</code> ngăn bị treo mãi nếu service chết.</td></tr>
+            <tr><td><span class="line-no">(8)</span></td><td>Pattern "fail gracefully": khi một service phụ trợ lỗi, trang vẫn hiển thị (chỉ mất dữ liệu của service đó).</td></tr>
+            <tr><td><span class="line-no">(11)</span></td><td>Dict comprehension <code>{b['id']: b for b in ...}</code> tạo hash map O(1) lookup theo book ID — hiệu quả hơn vòng lặp O(n).</td></tr>
+            <tr><td><span class="line-no">(13)</span></td><td>"Data enrichment" — Cart Service chỉ lưu <code>book_id</code> và <code>quantity</code>. Gateway ghép thêm tên/giá từ Book Service trước khi render.</td></tr>
+            <tr><td><span class="line-no">(15)</span></td><td><code>@csrf_exempt</code> — Django mặc định bảo vệ POST bằng CSRF token. Với AJAX JSON từ cùng origin, ta bỏ qua cho đơn giản; production nên dùng header <code>X-CSRFToken</code>.</td></tr>
+            <tr><td><span class="line-no">(18)</span></td><td>Checkout được set <code>timeout=15</code> vì Order Service phải gọi thêm Pay + Ship Service — chuỗi gọi tốn thêm thời gian.</td></tr>
+            <tr><td><span class="line-no">(19–20)</span></td><td>Trang xác nhận cần dữ liệu từ 3 service. Gọi tuần tự (có thể tối ưu bằng <code>concurrent.futures</code> nếu cần).</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ════════════════════════════════════════════════
+           BOOK SERVICE
+      ════════════════════════════════════════════════ -->
+      <div class="doc-section sec-book shadow-sm" id="book-service">
+        <h2><i class="bi bi-book me-2"></i>Book Service <span class="port-badge ms-2">:8002</span></h2>
+        <p>Quản lý danh mục sách: tạo, đọc danh sách. Không có business logic phức tạp.</p>
+
+        <h3>app/models.py — Cấu trúc dữ liệu</h3>
+        <div class="code-wrap">
+<pre>from django.db import models
+
+class Book(models.Model):
+    title  = models.CharField(max_length=255)          # (1) Tên sách, tối đa 255 ký tự
+    author = models.CharField(max_length=255)          # (2) Tên tác giả
+    price  = models.DecimalField(max_digits=10,        # (3) Giá tiền — dùng Decimal
+                                  decimal_places=2)    #     tránh lỗi float point
+    stock  = models.IntegerField()                     # (4) Số lượng tồn kho
+
+    def __str__(self):
+        return self.title                              # (5) Hiển thị trong Django Admin</pre>
+        </div>
+        <table class="anno-table">
+          <thead><tr><th>Field</th><th>Giải thích</th></tr></thead>
+          <tbody>
+            <tr><td><span class="line-no">(1)</span></td><td><code>CharField(max_length=255)</code> → cột <code>VARCHAR(255)</code> trong SQLite.</td></tr>
+            <tr><td><span class="line-no">(3)</span></td><td><code>DecimalField</code> lưu chính xác, không bị lỗi dấu phẩy động như <code>FloatField</code>. Ví dụ <code>0.1 + 0.2</code> trong float = <code>0.30000000000000004</code>.</td></tr>
+            <tr><td><span class="line-no">(4)</span></td><td><code>stock</code> giúp giao diện hiển thị badge "Còn/Hết hàng".</td></tr>
+          </tbody>
+        </table>
+
+        <h3>app/views.py — REST API</h3>
+        <div class="code-wrap">
+<pre>from rest_framework.views import APIView    # (1) Base class cho class-based API view
+from rest_framework.response import Response
+from .models import Book
+from .serializers import BookSerializer     # (2) Chuyển đổi Model ↔ JSON
+
+class BookListCreate(APIView):
+    def get(self, request):                 # (3) Xử lý GET /books/
+        books = Book.objects.all()          # (4) ORM: SELECT * FROM book
+        serializer = BookSerializer(books, many=True)  # (5) Serialize list
+        return Response(serializer.data)    # (6) Trả JSON
+
+    def post(self, request):               # (7) Xử lý POST /books/
+        serializer = BookSerializer(data=request.data)  # (8) Deserialize input
+        if serializer.is_valid():          # (9) Validate dữ liệu
+            serializer.save()             # (10) INSERT vào DB
+            return Response(serializer.data, status=201)
+        return Response(serializer.errors, status=400)  # (11) Trả lỗi validation</pre>
+        </div>
+        <table class="anno-table">
+          <thead><tr><th>Dòng</th><th>Giải thích chi tiết</th></tr></thead>
+          <tbody>
+            <tr><td><span class="line-no">(1)</span></td><td><code>APIView</code> từ Django REST Framework — cung cấp sẵn content negotiation (JSON/XML), authentication hooks, và exception handling.</td></tr>
+            <tr><td><span class="line-no">(2)</span></td><td><code>BookSerializer</code> dùng <code>ModelSerializer</code> với <code>fields = '__all__'</code> — tự động map tất cả field của model sang JSON.</td></tr>
+            <tr><td><span class="line-no">(4)</span></td><td><code>Book.objects.all()</code> — Django ORM tạo câu SQL <code>SELECT * FROM app_book</code> nhưng trả về QuerySet (lazy evaluation).</td></tr>
+            <tr><td><span class="line-no">(9)</span></td><td><code>is_valid()</code> kiểm tra: kiểu dữ liệu đúng không, required fields có đủ không, max_length có vượt không…</td></tr>
+            <tr><td><span class="line-no">(10)</span></td><td><code>serializer.save()</code> gọi <code>Book.objects.create(**validated_data)</code> bên trong.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ════════════════════════════════════════════════
+           CART SERVICE
+      ════════════════════════════════════════════════ -->
+      <div class="doc-section sec-cart shadow-sm" id="cart-service">
+        <h2><i class="bi bi-cart3 me-2"></i>Cart Service <span class="port-badge ms-2">:8003</span></h2>
+        <p>Quản lý giỏ hàng: mỗi khách hàng có 1 <code>Cart</code>, trong đó có nhiều <code>CartItem</code>.</p>
+
+        <h3>app/models.py</h3>
+        <div class="code-wrap">
+<pre>class Cart(models.Model):
+    customer_id = models.IntegerField()    # (1) Khóa ngoại mềm — không dùng FK thật
+                                           #     vì customer sống ở service khác
+class CartItem(models.Model):
+    cart     = models.ForeignKey(Cart, on_delete=models.CASCADE)  # (2) Khóa ngoài thật
+    book_id  = models.IntegerField()       # (3) Khóa ngoài mềm sang Book Service
+    quantity = models.IntegerField()       # (4) Số lượng</pre>
+        </div>
+        <table class="anno-table">
+          <thead><tr><th>Dòng</th><th>Giải thích</th></tr></thead>
+          <tbody>
+            <tr><td><span class="line-no">(1)</span></td><td>"Soft foreign key" — lưu ID của customer nhưng không có <code>ForeignKey</code> thật vì Customer nằm trong service khác (DB khác). Đây là đặc trưng của Microservices.</td></tr>
+            <tr><td><span class="line-no">(2)</span></td><td><code>on_delete=CASCADE</code> — khi Cart bị xóa, tất cả CartItem liên quan cũng xóa theo (integrity ở cấp DB).</td></tr>
+          </tbody>
+        </table>
+
+        <h3>app/views.py — AddCartItem (logic quan trọng)</h3>
+        <div class="code-wrap">
+<pre>class AddCartItem(APIView):
+    def post(self, request):
+        customer_id = request.data.get("customer_id")  # (1) Lấy từ request body
+        book_id     = request.data.get("book_id")
+        quantity    = int(request.data.get("quantity", 1))
+
+        # (2) Validate book tồn tại bằng cách gọi Book Service
+        try:
+            r = requests.get(f"{BOOK_SERVICE_URL}/books/", timeout=5)
+            books = r.json()
+            if not any(b["id"] == book_id for b in books):    # (3) Linear search
+                return Response({"error": "Book not found"}, status=404)
+        except requests.exceptions.RequestException as e:
+            return Response({"error": f"Book service unavailable"}, status=503)
+
+        # (4) Auto-create Cart nếu chưa có (get_or_create trả tuple)
+        cart, created = Cart.objects.get_or_create(customer_id=customer_id)
+
+        # (5) Nếu book đã trong giỏ → cộng dồn số lượng (không tạo record mới)
+        existing = CartItem.objects.filter(cart=cart, book_id=book_id).first()
+        if existing:
+            existing.quantity += quantity
+            existing.save()
+            return Response(CartItemSerializer(existing).data, status=200)
+
+        # (6) Tạo CartItem mới
+        serializer = CartItemSerializer(
+            data={"cart": cart.id, "book_id": book_id, "quantity": quantity})
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=201)</pre>
+        </div>
+        <table class="anno-table">
+          <thead><tr><th>Dòng</th><th>Giải thích chi tiết</th></tr></thead>
+          <tbody>
+            <tr><td><span class="line-no">(2)</span></td><td>Cross-service validation: Cart Service kiểm tra book tồn tại bằng cách hỏi Book Service. Đây là "synchronous inter-service call".</td></tr>
+            <tr><td><span class="line-no">(4)</span></td><td><code>get_or_create()</code> là atomic: nó thực hiện <code>SELECT</code> rồi <code>INSERT</code> nếu không tìm thấy — tránh race condition.</td></tr>
+            <tr><td><span class="line-no">(5)</span></td><td>Idempotency: thêm cùng book nhiều lần → chỉ tăng quantity, không tạo duplicate records. UX tốt hơn.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ════════════════════════════════════════════════
+           CUSTOMER SERVICE
+      ════════════════════════════════════════════════ -->
+      <div class="doc-section sec-customer shadow-sm" id="customer-service">
+        <h2><i class="bi bi-person-circle me-2"></i>Customer Service <span class="port-badge ms-2">:8001</span></h2>
+
+        <h3>app/views.py</h3>
+        <div class="code-wrap">
+<pre>class CustomerListCreate(APIView):
+    def post(self, request):
+        serializer = CustomerSerializer(data=request.data)
+        if serializer.is_valid():
+            customer = serializer.save()         # (1) Tạo customer trong DB
+
+            # (2) Event-driven: tự động tạo Cart khi customer mới được tạo
+            try:
+                requests.post(
+                    f"{CART_SERVICE_URL}/carts/",
+                    json={"customer_id": customer.id},
+                    timeout=5
+                )
+            except requests.exceptions.RequestException as e:
+                print(f"Lỗi kết nối tới Cart Service: {e}")  # (3) Log lỗi, không crash
+
+            return Response(serializer.data, status=201)</pre>
+        </div>
+        <table class="anno-table">
+          <thead><tr><th>Dòng</th><th>Giải thích</th></tr></thead>
+          <tbody>
+            <tr><td><span class="line-no">(2)</span></td><td>"Choreography pattern" đơn giản: Customer Service chủ động gọi Cart Service để khởi tạo giỏ hàng trống. Trong kiến trúc nâng cao hơn, ta dùng message queue (Kafka, RabbitMQ) thay thế.</td></tr>
+            <tr><td><span class="line-no">(3)</span></td><td>Nếu Cart Service không phản hồi, customer vẫn được tạo thành công — lỗi chỉ được log. Đây là "best effort" — giỏ hàng có thể tạo sau bằng phương án khác.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ════════════════════════════════════════════════
+           ORDER SERVICE
+      ════════════════════════════════════════════════ -->
+      <div class="doc-section sec-order shadow-sm" id="order-service">
+        <h2><i class="bi bi-bag-check me-2"></i>Order Service <span class="port-badge ms-2">:8009</span></h2>
+        <p>Service phức tạp nhất — nhận yêu cầu đặt hàng rồi <strong>orchestrate</strong> (điều phối)
+          cả Pay Service và Ship Service.</p>
+
+        <h3>app/views.py — OrderListCreate.post()</h3>
+        <div class="code-wrap">
+<pre>BOOK_SERVICE_URL  = "http://book-service:8000"
+CART_SERVICE_URL  = "http://cart-service:8000"
+PAY_SERVICE_URL   = "http://pay-service:8000"
+SHIP_SERVICE_URL  = "http://ship-service:8000"
+
+def post(self, request):
+    customer_id   = request.data.get('customer_id')
+    payment_method= request.data.get('payment_method', 'credit_card')
+    shipping_address = request.data.get('shipping_address', '')
+    customer_name = request.data.get('customer_name', 'Customer') # (1) Thêm field
+    phone         = request.data.get('phone', '')
+
+    # BƯỚC 1: Lấy giỏ hàng
+    cart_response = requests.get(f"{CART_SERVICE_URL}/carts/{customer_id}/", timeout=5)
+    cart_items    = cart_response.json()                 # (2) Danh sách CartItem
+    if not cart_items:
+        return Response({"error": "Cart is empty"}, status=400)
+
+    # BƯỚC 2: Lấy giá sách thật từ Book Service
+    books_response = requests.get(f"{BOOK_SERVICE_URL}/books/", timeout=5)
+    books_map = {b['id']: b for b in books_response.json()}  # (3) Hash map
+
+    # BƯỚC 3: Tính tổng tiền thực tế
+    total = sum(
+        float(books_map.get(item['book_id'], {}).get('price', 0)) * item['quantity']
+        for item in cart_items                          # (4) Generator expression
+    )
+
+    # BƯỚC 4: Tạo Order + OrderItem trong DB cục bộ
+    order = Order.objects.create(customer_id=customer_id, total_amount=total)
+    for item in cart_items:
+        price = float(books_map.get(item['book_id'], {}).get('price', 0))
+        OrderItem.objects.create(order=order, book_id=item['book_id'],
+                                 quantity=item['quantity'], price=price)  # (5)
+
+    # BƯỚC 5: Kích hoạt thanh toán (fire-and-forget)
+    try:
+        requests.post(f"{PAY_SERVICE_URL}/payments/", json={
+            "order_id": order.id, "amount": float(total),
+            "payment_method": payment_method,
+        }, timeout=5)
+    except Exception: pass                              # (6) Không để lỗi phụ hủy đơn
+
+    # BƯỚC 6: Kích hoạt vận chuyển
+    try:
+        requests.post(f"{SHIP_SERVICE_URL}/shipments/", json={
+            "order_id": order.id, "address": shipping_address,
+            "customer_name": customer_name, "phone": phone,
+        }, timeout=5)
+    except Exception: pass
+
+    return Response(OrderSerializer(order).data, status=201)  # (7)</pre>
+        </div>
+        <table class="anno-table">
+          <thead><tr><th>Bước</th><th>Giải thích</th></tr></thead>
+          <tbody>
+            <tr><td><span class="line-no">Bước 1</span></td><td>Order Service không biết gì về sách hay số lượng — nó hỏi Cart Service để lấy snapshot giỏ hàng tại thời điểm đặt.</td></tr>
+            <tr><td><span class="line-no">Bước 2</span></td><td>Lấy giá từ Book Service để tính tổng chính xác. Không tin vào giá client gửi lên (security).</td></tr>
+            <tr><td><span class="line-no">(4)</span></td><td>Generator expression <code>sum(...)</code> — tính tổng mà không tạo list trung gian, tiết kiệm bộ nhớ.</td></tr>
+            <tr><td><span class="line-no">Bước 4</span></td><td>Order và OrderItem được lưu vào DB cục bộ của Order Service. Đây là "source of truth" cho đơn hàng.</td></tr>
+            <tr><td><span class="line-no">(6)</span></td><td>"Fire-and-forget": gửi yêu cầu thanh toán/vận chuyển rồi không chờ kết quả. Nếu lỗi, đơn hàng vẫn được tạo (có thể retry sau). Production thường dùng message queue.</td></tr>
+            <tr><td><span class="line-no">(7)</span></td><td>Trả về Order ngay lập tức — client không cần đợi payment/ship hoàn thành.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ════════════════════════════════════════════════
+           PAY SERVICE
+      ════════════════════════════════════════════════ -->
+      <div class="doc-section sec-pay shadow-sm" id="pay-service">
+        <h2><i class="bi bi-credit-card me-2"></i>Pay Service <span class="port-badge ms-2">:8005</span></h2>
+
+        <h3>app/views.py — PaymentListCreate.post()</h3>
+        <div class="code-wrap">
+<pre>import random, string
+
+def post(self, request):
+    serializer = PaymentSerializer(data=request.data)
+    if serializer.is_valid():
+        payment = serializer.save()   # (1) Lưu với status='pending'
+
+        # (2) Sinh transaction ID ngẫu nhiên 16 ký tự
+        payment.transaction_id = ''.join(
+            random.choices(string.ascii_uppercase + string.digits, k=16)
+        )
+
+        # (3) Mô phỏng: 90% thành công, 10% thất bại
+        payment.status = 'completed' if random.random() &lt; 0.9 else 'failed'
+
+        payment.save()               # (4) Cập nhật lại DB
+        return Response(PaymentSerializer(payment).data, status=201)</pre>
+        </div>
+        <table class="anno-table">
+          <thead><tr><th>Dòng</th><th>Giải thích</th></tr></thead>
+          <tbody>
+            <tr><td><span class="line-no">(1)</span></td><td>Payment được lưu 2 lần: lần đầu với status mặc định <code>pending</code>, lần sau với kết quả thật. Trong thực tế, đây là nơi gọi Stripe/VNPay API.</td></tr>
+            <tr><td><span class="line-no">(2)</span></td><td><code>random.choices()</code> lấy ngẫu nhiên k=16 ký tự có lặp lại từ bảng chữ cái in hoa + chữ số. Tạo 36^16 khả năng — đủ unique cho demo.</td></tr>
+            <tr><td><span class="line-no">(3)</span></td><td><code>random.random()</code> trả số trong [0,1). Nếu &lt; 0.9 → thành công. Giúp test cả hai case khi demo.</td></tr>
+          </tbody>
+        </table>
+
+        <h3>app/models.py</h3>
+        <div class="code-wrap">
+<pre>class Payment(models.Model):
+    order_id       = models.IntegerField()                # soft FK
+    amount         = models.DecimalField(max_digits=10, decimal_places=2)
+    payment_method = models.CharField(max_length=50, default='credit_card')
+    status         = models.CharField(max_length=20, default='pending')
+    # pending → completed | failed
+    transaction_id = models.CharField(max_length=100, blank=True, null=True)
+    created_at     = models.DateTimeField(auto_now_add=True)  # (1) Tự set khi INSERT
+    updated_at     = models.DateTimeField(auto_now=True)      # (2) Tự set khi UPDATE</pre>
+        </div>
+        <table class="anno-table">
+          <thead><tr><th>Field</th><th>Giải thích</th></tr></thead>
+          <tbody>
+            <tr><td><span class="line-no">(1)</span></td><td><code>auto_now_add=True</code> — Django tự điền thời gian tạo, không thể sửa sau.</td></tr>
+            <tr><td><span class="line-no">(2)</span></td><td><code>auto_now=True</code> — Django tự cập nhật mỗi lần <code>save()</code>. Hữu ích để biết record được sửa lần cuối khi nào.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ════════════════════════════════════════════════
+           SHIP SERVICE
+      ════════════════════════════════════════════════ -->
+      <div class="doc-section sec-ship shadow-sm" id="ship-service">
+        <h2><i class="bi bi-truck me-2"></i>Ship Service <span class="port-badge ms-2">:8006</span></h2>
+
+        <h3>app/views.py — ShipmentListCreate.post()</h3>
+        <div class="code-wrap">
+<pre>from datetime import datetime, timedelta
+import random, string
+
+def post(self, request):
+    serializer = ShipmentSerializer(data=request.data)
+    if serializer.is_valid():
+        shipment = serializer.save()
+
+        # (1) Tạo mã tracking dạng TRACK + 12 chữ số
+        shipment.tracking_number = 'TRACK' + ''.join(
+            random.choices(string.digits, k=12))
+
+        # (2) Ngày giao hàng dự kiến = hôm nay + 3–7 ngày ngẫu nhiên
+        shipment.estimated_delivery = (
+            datetime.now() + timedelta(days=random.randint(3, 7))
+        )
+
+        shipment.status = 'in_transit'  # (3) Chuyển trạng thái ngay
+        shipment.save()
+
+        return Response(ShipmentSerializer(shipment).data, status=201)</pre>
+        </div>
+        <table class="anno-table">
+          <thead><tr><th>Dòng</th><th>Giải thích</th></tr></thead>
+          <tbody>
+            <tr><td><span class="line-no">(1)</span></td><td>Tracking number = tiền tố <code>TRACK</code> + 12 chữ số = dễ đọc, dễ nhập. Thực tế dùng UUID hoặc code của đối tác vận chuyển.</td></tr>
+            <tr><td><span class="line-no">(2)</span></td><td><code>timedelta(days=n)</code> cộng n ngày vào datetime hiện tại. <code>randint(3,7)</code> ngẫu nhiên từ 3 đến 7 (inclusive).</td></tr>
+            <tr><td><span class="line-no">(3)</span></td><td>Ngay khi tạo, shipment đã là <code>in_transit</code> — trong thực tế, quá trình là: pending → packed → in_transit → delivered.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ════════════════════════════════════════════════
+           FLOW - XEM SÁCH
+      ════════════════════════════════════════════════ -->
+      <div class="doc-section sec-flow shadow-sm" id="flow-browse">
+        <h2><i class="bi bi-diagram-2 me-2"></i>Luồng: Xem danh sách sách</h2>
+        <div class="flow-step">
+          <div class="step-num">1</div>
+          <div class="step-body"><strong>Trình duyệt</strong> → <code>GET /books/</code> → <strong>API Gateway</strong></div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">2</div>
+          <div class="step-body"><strong>API Gateway</strong> gọi <code>GET http://book-service:8000/books/</code> qua Docker network</div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">3</div>
+          <div class="step-body"><strong>Book Service</strong> thực thi <code>Book.objects.all()</code> → truy vấn SQLite → serialize → trả JSON</div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">4</div>
+          <div class="step-body"><strong>API Gateway</strong> nhận JSON, truyền vào template <code>books.html</code> dưới key <code>books</code></div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">5</div>
+          <div class="step-body"><strong>Django template engine</strong> render HTML với vòng lặp <code>{% for book in books %}</code> → trả HTML cho trình duyệt</div>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════════════════
+           FLOW - THÊM GIỎ HÀNG
+      ════════════════════════════════════════════════ -->
+      <div class="doc-section sec-flow shadow-sm" id="flow-cart">
+        <h2><i class="bi bi-cart-plus me-2"></i>Luồng: Thêm sách vào giỏ hàng</h2>
+        <div class="flow-step">
+          <div class="step-num">1</div>
+          <div class="step-body"><strong>Client JS</strong> gọi <code>fetch('/api/cart/add/', {method:'POST', body: JSON.stringify({customer_id, book_id, quantity})})</code></div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">2</div>
+          <div class="step-body"><strong>API Gateway</strong> <code>api_add_to_cart</code> nhận request → parse JSON → proxy POST đến <code>http://cart-service:8000/cart-items/</code></div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">3</div>
+          <div class="step-body"><strong>Cart Service</strong> <code>AddCartItem.post()</code>: (a) validate book tồn tại qua Book Service, (b) <code>Cart.get_or_create()</code>, (c) tăng qty nếu đã có hoặc tạo CartItem mới</div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">4</div>
+          <div class="step-body"><strong>Cart Service</strong> trả <code>201 Created</code> với CartItem JSON</div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">5</div>
+          <div class="step-body"><strong>API Gateway</strong> pass-through response → <strong>Client JS</strong> nhận và hiển thị toast notification</div>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════════════════
+           FLOW - THANH TOÁN
+      ════════════════════════════════════════════════ -->
+      <div class="doc-section sec-flow shadow-sm" id="flow-checkout">
+        <h2><i class="bi bi-bag-check me-2"></i>Luồng: Thanh toán (Checkout)</h2>
+        <div class="flow-step">
+          <div class="step-num">1</div>
+          <div class="step-body"><strong>Client</strong> điền form (tên, địa chỉ, SĐT, phương thức thanh toán) → submit → <code>fetch('/api/checkout/', {method:'POST', body: ...})</code></div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">2</div>
+          <div class="step-body"><strong>API Gateway</strong> <code>api_checkout</code> proxy POST đến <code>http://order-service:8000/orders/</code></div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">3</div>
+          <div class="step-body"><strong>Order Service</strong> lấy cart từ Cart Service → lấy giá từ Book Service → tính tổng → tạo Order + OrderItems trong DB</div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">4</div>
+          <div class="step-body"><strong>Order Service</strong> POST đến <strong>Pay Service</strong>: <code>{order_id, amount, payment_method}</code> → Pay Service sinh transaction ID, random 90% thành công</div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">5</div>
+          <div class="step-body"><strong>Order Service</strong> POST đến <strong>Ship Service</strong>: <code>{order_id, address, customer_name, phone}</code> → Ship Service sinh tracking number, đặt trạng thái <code>in_transit</code></div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">6</div>
+          <div class="step-body"><strong>Order Service</strong> trả <code>201 {id: ..., total_amount: ...}</code> → <strong>API Gateway</strong> trả cho client</div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">7</div>
+          <div class="step-body"><strong>Client JS</strong> nhận <code>order.id</code> → redirect đến <code>/order/success/{id}/</code></div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">8</div>
+          <div class="step-body"><strong>API Gateway</strong> <code>checkout_success</code> gọi Order Service + Pay Service + Ship Service để lấy chi tiết đầy đủ → render <code>checkout_success.html</code></div>
+        </div>
+      </div>
+
+      <!-- ── Back to top ── -->
+      <div class="text-center mt-4">
+        <a href="#" class="btn btn-outline-primary rounded-pill px-4">
+          <i class="bi bi-arrow-up me-2"></i>Lên đầu trang
+        </a>
+        <a href="/books/" class="btn btn-primary rounded-pill px-4 ms-2">
+          <i class="bi bi-grid me-2"></i>Quay lại ứng dụng
+        </a>
+      </div>
+
+    </div><!-- /col-lg-9 -->
+  </div><!-- /row -->
+</div><!-- /container -->
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  // Highlight active sidebar link on scroll
+  const sections = document.querySelectorAll('.doc-section[id]');
+  const navLinks = document.querySelectorAll('.sidebar .nav-link');
+  window.addEventListener('scroll', () => {
+    let current = '';
+    sections.forEach(s => {
+      if (window.scrollY >= s.offsetTop - 80) current = s.id;
+    });
+    navLinks.forEach(l => {
+      l.classList.toggle('active', l.getAttribute('href') === `#${current}`);
+    });
+  });
+</script>
+</body>
+</html>
